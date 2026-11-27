@@ -19,17 +19,38 @@ MOON_LINE = (
 )
 
 
+def validate_line(line: str) -> str | None:
+    """Return an error message if `line` breaks the competition gate.
+
+    The gate's exact rule: the entry must be valid UTF-8 text of
+    1-240 characters and not whitespace-only. Returns None when valid.
+    """
+    try:
+        data = line.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        return f"line is not valid UTF-8 text: {exc}"
+    try:
+        decoded = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        return f"line is not valid UTF-8 text: {exc}"
+    if decoded != line:
+        return "line is not valid UTF-8 text: round-trip mismatch"
+    if not 1 <= len(line) <= 240:
+        return f"line is {len(line)} chars, must be 1-240"
+    if not line.strip():
+        return "line must not be only whitespace"
+    return None
+
+
 def main() -> int:
+    error = validate_line(MOON_LINE)
+    if error is not None:
+        print(f"invalid entry line: {error}", file=sys.stderr)
+        return 1
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     os.makedirs(out_dir, exist_ok=True)
     target = os.path.join(out_dir, "entry.txt")
     data = MOON_LINE.encode("utf-8")
-    if not 1 <= len(MOON_LINE) <= 240:
-        print(f"line is {len(MOON_LINE)} chars, must be 1-240", file=sys.stderr)
-        return 1
-    if not MOON_LINE.strip():
-        print("line must not be only whitespace", file=sys.stderr)
-        return 1
     with open(target, "wb") as handle:
         handle.write(data)
     print(f"wrote {len(data)} bytes to {target}")
